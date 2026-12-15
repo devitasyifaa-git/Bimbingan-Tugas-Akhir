@@ -1,0 +1,37 @@
+
+# File sementara Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Database lokal
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Environment dan kredensial
+.env
+.env.*
+!.env.example
+secrets/
+
+# File Jenkins
+jenkins.war
+.jenkins/
+jenkins_home/
+
+# File log
+*.log
+
+# Konfigurasi editor
+.vscode/
+.idea/
+
+# File sistem operasi
+Thumbs.db
+.DS_Store
