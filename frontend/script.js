@@ -1,15 +1,14 @@
 /* =========================================================
    FRONTEND LOGIC - SISTEM PENJADWALAN BIMBINGAN TUGAS AKHIR
-   Vanilla JS (ES6+) | Tanpa Framework
+   Vanilla JS (ES6+) | Telkom University
    ========================================================= */
 
-// Ubah ke false saat sudah terintegrasi penuh dengan Nginx/Backend di produksi
 const DEFAULT_USE_MOCK = false;
 
 const STORAGE_KEY_MOCK_MODE = 'simbta_use_mock';
 const STORAGE_KEY_MOCK_DATA = 'simbta_mock_appointments';
+const SESSION_KEY_USER = 'simbta_active_user';
 
-// Data awal simulasi (mengikuti kontrak JSON backend Dikri)
 const INITIAL_MOCK_DATA = [
   {
     id: 1,
@@ -37,7 +36,7 @@ const INITIAL_MOCK_DATA = [
   },
   {
     id: 3,
-    student_name: 'Lisa Anatasya',
+    student_name: 'Fauzia Tuzzahra',
     nim: '0902128222',
     lecturer_name: 'Dr. Eng. Favian Dewanta, S.T., M.Eng.',
     chapter: 'Bab 3 - Metodologi & Desain Pengujian',
@@ -48,6 +47,82 @@ const INITIAL_MOCK_DATA = [
     created_at: '2026-12-15T11:00:00'
   }
 ];
+
+/* ================= MANAJEMEN SESI & HAK AKSES PERAN ================= */
+function getActiveUser() {
+  const raw = sessionStorage.getItem(SESSION_KEY_USER);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function setActiveUser(userObj) {
+  sessionStorage.setItem(SESSION_KEY_USER, JSON.stringify(userObj));
+}
+
+function logoutUser() {
+  sessionStorage.removeItem(SESSION_KEY_USER);
+  window.location.href = 'index.html';
+}
+
+function enforceAuthGuard() {
+  const page = document.body.dataset.page;
+  const user = getActiveUser();
+
+  if (page === 'login') {
+    if (user) {
+      window.location.href = user.role === 'dosen' ? 'dosen.html' : 'mahasiswa.html';
+      return false;
+    }
+    return true;
+  }
+
+  if (!user) {
+    window.location.href = 'index.html';
+    return false;
+  }
+
+  // Proteksi halaman berdasarkan peran (Mahasiswa tidak bisa masuk Dosen, dan sebaliknya)
+  if (user.role === 'mahasiswa' && page === 'dosen') {
+    window.location.href = 'mahasiswa.html';
+    return false;
+  }
+  if (user.role === 'dosen' && page === 'mahasiswa') {
+    window.location.href = 'dosen.html';
+    return false;
+  }
+
+  // Sembunyikan menu sidebar yang bukan hak akses peran aktif
+  if (user.role === 'mahasiswa') {
+    document.querySelectorAll('a[href="dosen.html"]').forEach(link => {
+      const parentLi = link.closest('li');
+      if (parentLi) parentLi.style.display = 'none';
+      else link.style.display = 'none';
+    });
+  } else if (user.role === 'dosen') {
+    document.querySelectorAll('a[href="mahasiswa.html"]').forEach(link => {
+      const parentLi = link.closest('li');
+      if (parentLi) parentLi.style.display = 'none';
+      else link.style.display = 'none';
+    });
+  }
+
+  const userLabel = document.getElementById('activeUserLabel');
+  if (userLabel) {
+    const roleTag = user.role === 'dosen' ? 'Dosen' : 'Mahasiswa';
+    userLabel.textContent = `${roleTag}: ${user.name}`;
+  }
+
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', logoutUser);
+  }
+
+  return true;
+}
 
 /* ================= MANAJEMEN MODE (MOCK vs API ASLI) ================= */
 function isMockMode() {
@@ -113,6 +188,14 @@ function formatDateTime(isoString) {
   }).format(date);
 }
 
+function toDatetimeLocalValue(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function renderStatusBadge(status) {
   const normalized = (status || 'Pending').toLowerCase();
   if (normalized === 'approved') {
@@ -136,12 +219,10 @@ function escapeHTML(str) {
 
 /* ================= LAPISAN KOMUNIKASI API (RELATIVE URL) ================= */
 async function requestAPI(endpoint, options = {}) {
-  // Jika Mode Mock aktif, simulasikan respons API sesuai kontrak Dikri
   if (isMockMode()) {
     return simulateMockRequest(endpoint, options);
   }
 
-  // Mode API Asli: URL relatif dengan origin yang sama (misal http://localhost:8080/appointments)
   const response = await fetch(endpoint, {
     headers: {
       'Content-Type': 'application/json',
@@ -150,7 +231,6 @@ async function requestAPI(endpoint, options = {}) {
     ...options
   });
 
-  // Tangkap header Nginx Load Balancer X-Handled-By
   const handledByHeader = response.headers.get('X-Handled-By');
 
   let payload = {};
@@ -160,7 +240,6 @@ async function requestAPI(endpoint, options = {}) {
     payload = {};
   }
 
-  // Perbarui tampilan Container ID di topbar
   updateContainerTelemetry(payload.container_id, handledByHeader);
 
   if (!response.ok) {
@@ -175,7 +254,6 @@ function simulateMockRequest(endpoint, options = {}) {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       const method = (options.method || 'GET').toUpperCase();
-      // Simulasi pergantian 2 replika kontainer (Round Robin)
       const mockContainers = ['mock-backend-replica-1', 'mock-backend-replica-2'];
       const containerId = mockContainers[Math.floor(Math.random() * mockContainers.length)];
       updateContainerTelemetry(containerId, containerId);
@@ -254,7 +332,6 @@ function simulateMockRequest(endpoint, options = {}) {
 
 /* ================= INISIALISASI GLOBAL & HEALTH CHECK ================= */
 function initGlobalUI() {
-  // Toggle Sidebar Mobile
   const menuToggle = document.getElementById('menuToggle');
   const sidebar = document.getElementById('sidebar');
   if (menuToggle && sidebar) {
@@ -263,7 +340,6 @@ function initGlobalUI() {
     });
   }
 
-  // Tombol Switch Mode Mock vs API Live
   const modeBtn = document.getElementById('modeSwitchBtn');
   if (modeBtn) {
     const syncModeButtonUI = () => {
@@ -304,6 +380,84 @@ async function checkBackendHealth() {
     healthBadge.style.backgroundColor = '#fee2e2';
     healthBadge.style.color = '#991b1b';
     healthBadge.style.borderColor = '#fca5a5';
+  }
+}
+
+/* ================= LOGIKA HALAMAN LOGIN ================= */
+function initLoginPage() {
+  const roleTabs = document.querySelectorAll('.role-tab');
+  const roleInput = document.getElementById('loginRole');
+  const labelName = document.getElementById('labelLoginName');
+  const inputName = document.getElementById('loginName');
+  const labelIdentifier = document.getElementById('labelLoginIdentifier');
+  const inputIdentifier = document.getElementById('loginIdentifier');
+  const passwordHint = document.getElementById('passwordHintText');
+  const loginForm = document.getElementById('loginForm');
+
+  roleTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      roleTabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const selectedRole = tab.dataset.role;
+      roleInput.value = selectedRole;
+
+      if (selectedRole === 'dosen') {
+        labelName.innerHTML = 'Nama Lengkap & Gelar Dosen <span class="required">*</span>';
+        inputName.placeholder = 'Contoh: Dr. Eng. Favian Dewanta, S.T., M.Eng.';
+        labelIdentifier.innerHTML = 'NIP / Kode Dosen <span class="required">*</span>';
+        inputIdentifier.placeholder = 'Contoh: 198805122015041002';
+        if (passwordHint) passwordHint.textContent = '* Kata sandi default sesuai dengan NIP / Kode Dosen Anda.';
+      } else {
+        labelName.innerHTML = 'Nama Lengkap Mahasiswa <span class="required">*</span>';
+        inputName.placeholder = 'Contoh: Dzaky Ahmad';
+        labelIdentifier.innerHTML = 'NIM <span class="required">*</span>';
+        inputIdentifier.placeholder = 'Contoh: 1101223091';
+        if (passwordHint) passwordHint.textContent = '* Kata sandi default sesuai dengan NIM Anda.';
+      }
+    });
+  });
+
+  if (loginForm) {
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('errLoginName').textContent = '';
+      document.getElementById('errLoginIdentifier').textContent = '';
+      document.getElementById('errLoginPassword').textContent = '';
+
+      const role = roleInput.value;
+      const name = inputName.value.trim();
+      const identifier = inputIdentifier.value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      let valid = true;
+      if (name.length < 3) {
+        document.getElementById('errLoginName').textContent = 'Nama lengkap minimal 3 karakter.';
+        valid = false;
+      }
+      if (!/^[0-9]{4,20}$/.test(identifier)) {
+        document.getElementById('errLoginIdentifier').textContent =
+          role === 'dosen' ? 'NIP / Kode Dosen harus berupa angka.' : 'NIM harus berupa angka.';
+        valid = false;
+      }
+      if (!password) {
+        document.getElementById('errLoginPassword').textContent = 'Kata sandi wajib diisi.';
+        valid = false;
+      } else if (password !== identifier) {
+        document.getElementById('errLoginPassword').textContent =
+          role === 'dosen'
+            ? 'Kata sandi salah! Gunakan NIP / Kode Dosen yang sama sebagai kata sandi.'
+            : 'Kata sandi salah! Gunakan NIM yang sama sebagai kata sandi.';
+        valid = false;
+      }
+
+      if (!valid) {
+        showToast('Gagal login: periksa kesesuaian NIM/NIP dan kata sandi.', 'error');
+        return;
+      }
+
+      setActiveUser({ role, name, identifier });
+      window.location.href = role === 'dosen' ? 'dosen.html' : 'mahasiswa.html';
+    });
   }
 }
 
@@ -382,6 +536,14 @@ async function initMahasiswaPage() {
   const statusFilter = document.getElementById('studentStatusFilter');
   const refreshBtn = document.getElementById('refreshStudentBtn');
 
+  const activeUser = getActiveUser();
+  if (activeUser && activeUser.role === 'mahasiswa') {
+    const nameField = document.getElementById('studentName');
+    const nimField = document.getElementById('nim');
+    if (nameField && !nameField.value) nameField.value = activeUser.name;
+    if (nimField && !nimField.value) nimField.value = activeUser.identifier;
+  }
+
   let cachedAppointments = [];
 
   const clearErrors = () => {
@@ -430,25 +592,23 @@ async function initMahasiswaPage() {
 
     try {
       const parsedUrl = new URL(draftUrl);
-      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-        throw new Error('Invalid protocol');
+      if (!['http:', 'https:'].includes(parsedUrl.protocol) || !parsedUrl.hostname.includes('.')) {
+        throw new Error('Invalid domain');
       }
     } catch {
-      document.getElementById('errDraftUrl').textContent = 'Masukkan URL tautan draf yang valid (diawali http:// atau https://).';
+      document.getElementById('errDraftUrl').textContent =
+        'Masukkan URL lengkap yang valid (contoh: https://docs.google.com/document/d/...).';
       valid = false;
     }
 
     if (!valid) return null;
-
-    // Konversi datetime-local ke format ISO 8601
-    const isoScheduledAt = new Date(scheduledAt).toISOString();
 
     return {
       student_name: studentName,
       nim,
       lecturer_name: lecturerName,
       chapter,
-      scheduled_at: isoScheduledAt,
+      scheduled_at: new Date(scheduledAt).toISOString(),
       draft_url: draftUrl
     };
   };
@@ -521,6 +681,10 @@ async function initMahasiswaPage() {
         });
         showToast('Pengajuan jadwal bimbingan berhasil dikirim!', 'success');
         form.reset();
+        if (activeUser && activeUser.role === 'mahasiswa') {
+          document.getElementById('studentName').value = activeUser.name;
+          document.getElementById('nim').value = activeUser.identifier;
+        }
         clearErrors();
         await loadAppointments();
       } catch (err) {
@@ -546,17 +710,197 @@ async function initMahasiswaPage() {
   await loadAppointments();
 }
 
+/* ================= LOGIKA HALAMAN DOSEN ================= */
+async function initDosenPage() {
+  const tableBody = document.getElementById('lecturerTableBody');
+  const searchInput = document.getElementById('lecturerSearchInput');
+  const statusFilter = document.getElementById('lecturerStatusFilter');
+  const refreshBtn = document.getElementById('refreshLecturerBtn');
+
+  const modal = document.getElementById('feedbackModal');
+  const feedbackForm = document.getElementById('feedbackForm');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const cancelModalBtn = document.getElementById('cancelModalBtn');
+
+  let cachedAppointments = [];
+
+  const closeModal = () => {
+    if (modal) modal.classList.remove('open');
+    const errEl = document.getElementById('errFeedbackNotes');
+    if (errEl) errEl.textContent = '';
+  };
+
+  const openFeedbackModal = (item, presetStatus = 'Approved') => {
+    document.getElementById('feedbackAppointmentId').value = item.id;
+    document.getElementById('modalStudentInfo').innerHTML =
+      `<strong>${escapeHTML(item.student_name)}</strong> (${escapeHTML(item.nim)}) — ${escapeHTML(item.chapter)}`;
+    document.getElementById('feedbackStatus').value = presetStatus;
+    document.getElementById('feedbackScheduledAt').value = toDatetimeLocalValue(item.scheduled_at);
+    document.getElementById('feedbackNotes').value = item.feedback || '';
+    document.getElementById('errFeedbackNotes').textContent = '';
+    modal.classList.add('open');
+  };
+
+  const handleDelete = async (item) => {
+    const confirmed = window.confirm(
+      `Hapus jadwal bimbingan #${item.id} milik ${item.student_name} (${item.chapter})?\nTindakan ini tidak dapat dibatalkan.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await requestAPI(`/appointments/${item.id}`, { method: 'DELETE' });
+      showToast(`Data bimbingan #${item.id} berhasil dihapus.`, 'success');
+      await loadAppointments();
+    } catch (err) {
+      showToast(`Gagal menghapus data: ${err.message}`, 'error');
+    }
+  };
+
+  const renderLecturerTable = () => {
+    const keyword = (searchInput ? searchInput.value : '').toLowerCase().trim();
+    const selectedStatus = statusFilter ? statusFilter.value : 'ALL';
+
+    const filtered = cachedAppointments.filter(item => {
+      const matchStatus = selectedStatus === 'ALL' || item.status === selectedStatus;
+      const matchKeyword =
+        !keyword ||
+        (item.student_name || '').toLowerCase().includes(keyword) ||
+        (item.nim || '').toLowerCase().includes(keyword) ||
+        (item.lecturer_name || '').toLowerCase().includes(keyword) ||
+        (item.chapter || '').toLowerCase().includes(keyword);
+      return matchStatus && matchKeyword;
+    });
+
+    if (filtered.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="9" class="empty-state">Tidak ada jadwal bimbingan yang sesuai filter.</td></tr>`;
+      return;
+    }
+
+    tableBody.innerHTML = filtered.map(item => `
+      <tr>
+        <td>#${escapeHTML(item.id)}</td>
+        <td>
+          <strong>${escapeHTML(item.student_name)}</strong><br/>
+          <small style="color: var(--text-muted);">NIM: ${escapeHTML(item.nim)}</small>
+        </td>
+        <td>${escapeHTML(item.lecturer_name)}</td>
+        <td>${escapeHTML(item.chapter)}</td>
+        <td>${formatDateTime(item.scheduled_at)}</td>
+        <td><a href="${escapeHTML(item.draft_url)}" target="_blank" rel="noopener noreferrer" class="draft-link">Buka Draf ↗</a></td>
+        <td>${renderStatusBadge(item.status)}</td>
+        <td>${item.feedback ? escapeHTML(item.feedback) : '<span style="color: var(--text-muted);">-</span>'}</td>
+        <td>
+          <div class="action-group">
+            <button type="button" class="btn btn-success btn-sm" data-action="approve" data-id="${item.id}">✓ Setujui</button>
+            <button type="button" class="btn btn-warning btn-sm" data-action="revision" data-id="${item.id}">✎ Revisi</button>
+            <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${item.id}">🗑 Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    tableBody.querySelectorAll('button[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.id);
+        const action = btn.dataset.action;
+        const target = cachedAppointments.find(x => Number(x.id) === id);
+        if (!target) return;
+
+        if (action === 'approve') {
+          openFeedbackModal(target, 'Approved');
+        } else if (action === 'revision') {
+          openFeedbackModal(target, 'Revision');
+        } else if (action === 'delete') {
+          handleDelete(target);
+        }
+      });
+    });
+  };
+
+  const loadAppointments = async () => {
+    try {
+      const res = await requestAPI('/appointments', { method: 'GET' });
+      cachedAppointments = Array.isArray(res.data) ? res.data : [];
+      renderLecturerTable();
+    } catch (err) {
+      tableBody.innerHTML = `<tr><td colspan="9" class="empty-state">Gagal memuat data: ${escapeHTML(err.message)}</td></tr>`;
+      showToast(`Gagal memuat antrean bimbingan: ${err.message}`, 'error');
+    }
+  };
+
+  if (feedbackForm) {
+    feedbackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('feedbackAppointmentId').value;
+      const status = document.getElementById('feedbackStatus').value;
+      const scheduledAtRaw = document.getElementById('feedbackScheduledAt').value;
+      const feedback = document.getElementById('feedbackNotes').value.trim();
+
+      if (!feedback) {
+        document.getElementById('errFeedbackNotes').textContent = 'Catatan atau feedback dosen wajib diisi.';
+        return;
+      }
+
+      const payload = { status, feedback };
+      if (scheduledAtRaw) {
+        payload.scheduled_at = new Date(scheduledAtRaw).toISOString();
+      }
+
+      const saveBtn = document.getElementById('saveFeedbackBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Menyimpan...';
+
+      try {
+        await requestAPI(`/appointments/${id}/feedback`, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+        showToast(`Status bimbingan #${id} diperbarui menjadi ${status}.`, 'success');
+        closeModal();
+        await loadAppointments();
+      } catch (err) {
+        showToast(`Gagal menyimpan tanggapan: ${err.message}`, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan Tanggapan';
+      }
+    });
+  }
+
+  if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+  if (cancelModalBtn) cancelModalBtn.addEventListener('click', closeModal);
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+  }
+
+  if (searchInput) searchInput.addEventListener('input', renderLecturerTable);
+  if (statusFilter) statusFilter.addEventListener('change', renderLecturerTable);
+  if (refreshBtn) refreshBtn.addEventListener('click', () => {
+    loadAppointments();
+    showToast('Data bimbingan diperbarui', 'info');
+  });
+
+  await loadAppointments();
+}
+
 /* ================= ROUTER HALAMAN ================= */
 function routePageInit() {
   const page = document.body.dataset.page;
-  if (page === 'dashboard') {
+  if (page === 'login') {
+    initLoginPage();
+  } else if (page === 'dashboard') {
     initDashboardPage();
   } else if (page === 'mahasiswa') {
     initMahasiswaPage();
+  } else if (page === 'dosen') {
+    initDosenPage();
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  if (!enforceAuthGuard()) return;
   initGlobalUI();
   checkBackendHealth();
   routePageInit();
