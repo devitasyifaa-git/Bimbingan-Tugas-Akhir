@@ -76,8 +76,16 @@ def validate_appointment(data):
             return "{} wajib diisi dan harus berupa teks.".format(field)
 
     # Validasi format tanggal ISO 8601.
+    # Validasi format tanggal ISO 8601.
     try:
-        datetime.fromisoformat(data["scheduled_at"])
+        scheduled_at = data["scheduled_at"].strip()
+
+        # Kompatibilitas Python 3.9 dengan akhiran Z (UTC).
+        if scheduled_at.endswith("Z"):
+            scheduled_at = scheduled_at[:-1] + "+00:00"
+
+        datetime.fromisoformat(scheduled_at)
+
     except ValueError:
         return "scheduled_at harus menggunakan format ISO 8601."
 
