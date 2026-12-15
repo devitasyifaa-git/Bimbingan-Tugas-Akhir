@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halaman Dosen | Sistem Penjadwalan Bimbingan TA</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="dosen">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-title">🎓 SIM-BTA Cloud</div>
+      <div class="brand-subtitle">Penjadwalan Bimbingan Tugas Akhir</div>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a href="index.html" class="nav-link">📊 Dashboard Ringkasan</a>
+      </li>
+      <li class="nav-item">
+        <a href="mahasiswa.html" class="nav-link">👨‍🎓 Halaman Mahasiswa</a>
+      </li>
+      <li class="nav-item">
+        <a href="dosen.html" class="nav-link active">👨‍🏫 Halaman Dosen</a>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div>Topik 7 • Cloud Computing</div>
+      <div>Arsitektur: Nginx + Flask + SQLite</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Buka Menu">☰</button>
+        <h1 class="page-title">Portal Dosen — Validasi Jadwal & Feedback</h1>
+      </div>
+      <div class="cloud-telemetry">
+        <span class="telemetry-pill" id="healthStatus">Health: Checking...</span>
+        <span class="telemetry-pill" id="containerBadge">Container ID: -</span>
+        <button class="mode-switch-btn" id="modeSwitchBtn">Mode: Mock Data</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Antrean & Manajemen Jadwal Bimbingan Mahasiswa</h2>
+          <div class="filter-bar">
+            <input type="text" id="lecturerSearchInput" placeholder="Cari mahasiswa, NIM, atau dosen..." />
+            <select id="lecturerStatusFilter">
+              <option value="ALL">Semua Status</option>
+              <option value="Pending">Pending (Menunggu)</option>
+              <option value="Approved">Approved (Disetujui)</option>
+              <option value="Revision">Revision (Perlu Revisi)</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="refreshLecturerBtn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Mahasiswa</th>
+                <th>Dosen Pembimbing</th>
+                <th>Bab / Topik</th>
+                <th>Jadwal Bimbingan</th>
+                <th>Draf</th>
+                <th>Status</th>
+                <th>Catatan Dosen</th>
+                <th>Aksi Dosen</th>
+              </tr>
+            </thead>
+            <tbody id="lecturerTableBody">
+              <tr>
+                <td colspan="9" class="empty-state">Memuat data bimbingan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL TANGGAPAN DOSEN (PUT /appointments/{id}/feedback) -->
+  <div class="modal-backdrop" id="feedbackModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="card-title" id="modalTitle">Tanggapan Dosen Pembimbing</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="closeModalBtn">✕</button>
+      </div>
+      <form id="feedbackForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="feedbackAppointmentId" />
+
+          <div class="form-group">
+            <label>Mahasiswa & Bab</label>
+            <div id="modalStudentInfo" style="font-size: 0.9rem; color: var(--text-muted); background: #f8fafc; padding: 0.6rem 0.8rem; border-radius: 6px; border: 1px solid var(--border);"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="feedbackStatus">Keputusan Status Bimbingan <span class="required">*</span></label>
+            <select id="feedbackStatus" required>
+              <option value="Approved">Approved (Setujui Jadwal Bimbingan)</option>
+              <option value="Revision">Revision (Minta Revisi Draf)</option>
+              <option value="Pending">Pending (Kembalikan ke Menunggu)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="feedbackScheduledAt">Ubah Jadwal Bimbingan (Opsional)</label>
+            <input type="datetime-local" id="feedbackScheduledAt" />
+            <small style="color: var(--text-muted);">Kosongkan atau biarkan jika jadwal usulan mahasiswa tidak diubah.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="feedbackNotes">Catatan / Feedback Dosen <span class="required">*</span></label>
+            <textarea id="feedbackNotes" rows="4" placeholder="Tuliskan catatan persetujuan atau poin revisi bab tugas akhir..." required></textarea>
+            <span class="error-text" id="errFeedbackNotes"></span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelModalBtn">Batal</button>
+          <button type="submit" class="btn btn-primary" id="saveFeedbackBtn">Simpan Tanggapan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="script.js"></script>
+</body>
+</html>

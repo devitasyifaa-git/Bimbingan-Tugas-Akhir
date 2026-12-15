@@ -1,11 +1,12 @@
 
 # File sementara Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 .venv/
 venv/
+
+# Cache testing
+.pytest_cache/
 
 # Database lokal
 *.db
