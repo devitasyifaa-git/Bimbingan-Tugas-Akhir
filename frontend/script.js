@@ -4,7 +4,7 @@
    ========================================================= */
 
 // Ubah ke false saat sudah terintegrasi penuh dengan Nginx/Backend di produksi
-const DEFAULT_USE_MOCK = true;
+const DEFAULT_USE_MOCK = false;
 
 const STORAGE_KEY_MOCK_MODE = 'simbta_use_mock';
 const STORAGE_KEY_MOCK_DATA = 'simbta_mock_appointments';
