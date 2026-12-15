@@ -1,0 +1,59 @@
+
+name: bimbingan-tugas-akhir
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    expose:
+      - "5000"
+
+    environment:
+      DB_PATH: /data/appointments.db
+
+    volumes:
+      - advisory-schedule-data:/data
+
+    networks:
+      - app-net
+
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.28-alpine
+
+    ports:
+      - "8080:80"
+
+    volumes:
+      - type: bind
+        source: ./nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: ./frontend
+        target: /usr/share/nginx/html
+        read_only: true
+        bind:
+          create_host_path: false
+
+    depends_on:
+      - backend
+
+    networks:
+      - app-net
+
+    restart: unless-stopped
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  advisory-schedule-data:
+    name: advisory-schedule-data
