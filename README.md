@@ -689,20 +689,21 @@ Pengujian dilakukan pada 15 Desember 2026 menggunakan konfigurasi beban
 yang sama, yaitu maksimum 50 Virtual Users dengan durasi tahapan 165
 detik.
 
-  Parameter                     1 Replika   3 Replika
-  --------------------------- ----------- -----------
-  Total HTTP Requests               8.114       8.136
-  Requests per Second (RPS)         49,04       49,11
-  Average Response Time           9,24 ms     7,95 ms
-  Median Response Time            8,12 ms     5,49 ms
-  p90 Response Time                 15 ms    12,39 ms
-  p95 Response Time               17,9 ms    20,65 ms
-  p99 Response Time              26,95 ms     43,6 ms
-  Maximum Response Time         189,54 ms   138,83 ms
-  HTTP Request Failed                  0%          0%
-  Checks Passed                      100%        100%
-  Total Iterations                  4.057       4.068
-  Maximum VUs                          50          50
+ 
+| Parameter | 1 Replika | 3 Replika |
+|---|---:|---:|
+| Total HTTP Requests | 8.114 | 8.136 |
+| Requests per Second (RPS) | 49,04 | 49,11 |
+| Average Response Time | 9,24 ms | 7,95 ms |
+| Median Response Time | 8,12 ms | 5,49 ms |
+| p90 Response Time | 15 ms | 12,39 ms |
+| p95 Response Time | 17,9 ms | 20,65 ms |
+| p99 Response Time | 26,95 ms | 43,6 ms |
+| Maximum Response Time | 189,54 ms | 138,83 ms |
+| HTTP Request Failed | 0% | 0% |
+| Checks Passed | 100% | 100% |
+| Total Iterations | 4.057 | 4.068 |
+| Maximum VUs | 50 | 50 |
 
 **Status threshold:**
 
