@@ -685,33 +685,52 @@ mengakses port `8080` yang dipublikasikan oleh Docker Desktop pada host.
 
 ### 10.6 Hasil Benchmark
 
-Pengujian dilakukan pada 15 Desember 2026 menggunakan konfigurasi beban
-yang sama, yaitu maksimum 50 Virtual Users dengan durasi tahapan 165
-detik.
+Pengujian dilakukan pada 15 Desember 2026 menggunakan konfigurasi beban yang sama, yaitu maksimum 50 Virtual Users dengan durasi tahapan 165 detik.
 
-  Parameter                     1 Replika   3 Replika
-  --------------------------- ----------- -----------
-  Total HTTP Requests               8.114       8.136
-  Requests per Second (RPS)         49,04       49,11
-  Average Response Time           9,24 ms     7,95 ms
-  Median Response Time            8,12 ms     5,49 ms
-  p90 Response Time                 15 ms    12,39 ms
-  p95 Response Time               17,9 ms    20,65 ms
-  p99 Response Time              26,95 ms     43,6 ms
-  Maximum Response Time         189,54 ms   138,83 ms
-  HTTP Request Failed                  0%          0%
-  Checks Passed                      100%        100%
-  Total Iterations                  4.057       4.068
-  Maximum VUs                          50          50
+**Tabel 10. Hasil Perbandingan Benchmark Grafana k6**
 
-**Status threshold:**
+| Parameter | 1 Replika | 3 Replika |
+|---|---:|---:|
+| Total HTTP Requests | 8.114 | 8.136 |
+| Requests per Second (RPS) | 49,04 | 49,11 |
+| Average Response Time | 9,24 ms | 7,95 ms |
+| Median Response Time | 8,12 ms | 5,49 ms |
+| p90 Response Time | 15 ms | 12,39 ms |
+| p95 Response Time | 17,9 ms | 20,65 ms |
+| p99 Response Time | 26,95 ms | 43,6 ms |
+| Maximum Response Time | 189,54 ms | 138,83 ms |
+| HTTP Request Failed | 0% | 0% |
+| Checks Passed | 100% | 100% |
+| Total Iterations | 4.057 | 4.068 |
+| Maximum VUs | 50 | 50 |
 
-  Threshold                        Target   1 Replika   3 Replika
-  --------------------- ----------------- ----------- -----------
-  p95 response time              \<300 ms     17,9 ms    20,65 ms
-  HTTP request failed                \<1%          0%          0%
-  Checks passed                     \>99%        100%        100%
-  Hasil                   Semua terpenuhi       Lulus       Lulus
+**Status Threshold Pengujian**
+
+| Threshold | Target | 1 Replika | 3 Replika |
+|---|---:|---:|---:|
+| p95 Response Time | <300 ms | 17,9 ms | 20,65 ms |
+| HTTP Request Failed | <1% | 0% | 0% |
+| Checks Passed | >99% | 100% | 100% |
+| Hasil Pengujian | Semua terpenuhi | Lulus | Lulus |
+
+**Analisis Hasil Benchmark**
+
+Berdasarkan hasil pengujian:
+
+1. Kedua konfigurasi memenuhi seluruh threshold yang ditentukan.
+2. Average response time turun dari 9,24 ms menjadi 7,95 ms pada skenario tiga replika. Penurunan ini sekitar 13,96%.
+3. Throughput meningkat dari 49,04 RPS menjadi 49,11 RPS. Perubahannya sekitar 0,14%, sehingga peningkatan throughput belum signifikan.
+4. p95 response time meningkat dari 17,9 ms menjadi 20,65 ms. Artinya, penambahan replika tidak memperbaiki seluruh ukuran latency.
+5. Maximum response time turun dari 189,54 ms menjadi 138,83 ms.
+6. Kedua skenario tidak menghasilkan HTTP request failure dan seluruh checks berhasil.
+
+**Kesimpulan Benchmark**
+
+Konfigurasi tiga replika menunjukkan rata-rata waktu respons yang lebih rendah dan maximum response time yang lebih kecil. Namun, throughput hampir tidak berubah dan p95 latency sedikit meningkat. Hasil ini menunjukkan bahwa load balancing dan distribusi request berjalan, tetapi belum cukup untuk menyimpulkan peningkatan kapasitas maksimum sistem secara signifikan.
+
+**Batasan Pengujian**
+
+Skrip k6 saat ini hanya menjalankan request GET `/health` dan GET `/appointments`. Pengujian belum mencakup operasi tulis seperti POST, PUT, dan DELETE, serta belum mengukur kapasitas maksimum sistem pada tingkat beban yang lebih tinggi.
 
 ### 10.7 Analisis Hasil Benchmark
 
