@@ -5,14 +5,22 @@ from datetime import datetime
 
 from flask import Flask, jsonify, request
 
-from backend.database import (
-    init_db,
-    get_all_appointments,
-    get_appointment_by_id,
-    create_appointment,
-    update_feedback,
-    delete_appointment
-)
+try:
+    from .database import (
+        init_db,
+        get_all_appointments,
+        create_appointment,
+        update_feedback,
+        delete_appointment
+    )
+except ImportError:
+    from database import (
+        init_db,
+        get_all_appointments,
+        create_appointment,
+        update_feedback,
+        delete_appointment
+    )
 
 app = Flask(__name__)
 
