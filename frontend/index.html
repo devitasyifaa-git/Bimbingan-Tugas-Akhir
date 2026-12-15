@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Sistem Penjadwalan Bimbingan TA</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="dashboard">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-title">🎓 SIM-BTA Cloud</div>
+      <div class="brand-subtitle">Penjadwalan Bimbingan Tugas Akhir</div>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a href="index.html" class="nav-link active">📊 Dashboard Ringkasan</a>
+      </li>
+      <li class="nav-item">
+        <a href="mahasiswa.html" class="nav-link">👨‍🎓 Halaman Mahasiswa</a>
+      </li>
+      <li class="nav-item">
+        <a href="dosen.html" class="nav-link">👨‍🏫 Halaman Dosen</a>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div>Topik 7 • Cloud Computing</div>
+      <div>Arsitektur: Nginx + Flask + SQLite</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Buka Menu">☰</button>
+        <h1 class="page-title">Dashboard Bimbingan Tugas Akhir</h1>
+      </div>
+      <div class="cloud-telemetry">
+        <span class="telemetry-pill" id="healthStatus" title="Status Endpoint GET /health">Health: Checking...</span>
+        <span class="telemetry-pill" id="containerBadge" title="Identitas Kontainer Penangan (X-Handled-By / container_id)">Container ID: -</span>
+        <button class="mode-switch-btn" id="modeSwitchBtn" title="Ganti antara Data Simulasi (Mock) dan API Asli Nginx">
+          Mode: Mock Data
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KARTU STATISTIK -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Pengajuan</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-label">Menunggu (Pending)</div>
+          <div class="stat-value" id="statPending">0</div>
+        </div>
+        <div class="stat-card approved">
+          <div class="stat-label">Disetujui (Approved)</div>
+          <div class="stat-value" id="statApproved">0</div>
+        </div>
+        <div class="stat-card revision">
+          <div class="stat-label">Perlu Revisi (Revision)</div>
+          <div class="stat-value" id="statRevision">0</div>
+        </div>
+      </section>
+
+      <!-- AKSES CEPAT -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Akses Cepat Peran Pengguna</h2>
+        </div>
+        <div class="card-body" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+          <a href="mahasiswa.html" class="btn btn-primary">+ Ajukan Jadwal Bimbingan (Mahasiswa)</a>
+          <a href="dosen.html" class="btn btn-outline">✓ Tinjau & Beri Feedback (Dosen)</a>
+          <button class="btn btn-outline" id="refreshDashboardBtn">↻ Muat Ulang Data</button>
+        </div>
+      </section>
+
+      <!-- TABEL RINGKASAN TERBARU -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Daftar Pengajuan Bimbingan Terbaru</h2>
+          <div class="filter-bar">
+            <select id="dashboardStatusFilter">
+              <option value="ALL">Semua Status</option>
+              <option value="Pending">Pending (Menunggu)</option>
+              <option value="Approved">Approved (Disetujui)</option>
+              <option value="Revision">Revision (Perlu Revisi)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Mahasiswa</th>
+                <th>Dosen Pembimbing</th>
+                <th>Bab / Topik</th>
+                <th>Jadwal Usulan</th>
+                <th>Draf</th>
+                <th>Status</th>
+                <th>Catatan Dosen</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardTableBody">
+              <tr>
+                <td colspan="8" class="empty-state">Memuat data bimbingan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="script.js"></script>
+</body>
+</html>
