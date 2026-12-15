@@ -37,7 +37,7 @@ const INITIAL_MOCK_DATA = [
   },
   {
     id: 3,
-    student_name: 'Fauzia Tuzzahra',
+    student_name: 'Lisa Anatasya',
     nim: '0902128222',
     lecturer_name: 'Dr. Eng. Favian Dewanta, S.T., M.Eng.',
     chapter: 'Bab 3 - Metodologi & Desain Pengujian',
@@ -318,7 +318,6 @@ async function initDashboardPage() {
   const renderDashboard = () => {
     const selectedStatus = statusFilter ? statusFilter.value : 'ALL';
 
-    // Hitung statistik
     const total = cachedAppointments.length;
     const pending = cachedAppointments.filter(a => a.status === 'Pending').length;
     const approved = cachedAppointments.filter(a => a.status === 'Approved').length;
@@ -375,13 +374,186 @@ async function initDashboardPage() {
   await loadData();
 }
 
+/* ================= LOGIKA HALAMAN MAHASISWA ================= */
+async function initMahasiswaPage() {
+  const form = document.getElementById('appointmentForm');
+  const tableBody = document.getElementById('studentTableBody');
+  const searchInput = document.getElementById('studentSearchInput');
+  const statusFilter = document.getElementById('studentStatusFilter');
+  const refreshBtn = document.getElementById('refreshStudentBtn');
+
+  let cachedAppointments = [];
+
+  const clearErrors = () => {
+    ['errStudentName', 'errNim', 'errLecturerName', 'errChapter', 'errScheduledAt', 'errDraftUrl']
+      .forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = '';
+      });
+  };
+
+  const validateForm = () => {
+    clearErrors();
+    let valid = true;
+
+    const studentName = document.getElementById('studentName').value.trim();
+    const nim = document.getElementById('nim').value.trim();
+    const lecturerName = document.getElementById('lecturerName').value.trim();
+    const chapter = document.getElementById('chapter').value.trim();
+    const scheduledAt = document.getElementById('scheduledAt').value;
+    const draftUrl = document.getElementById('draftUrl').value.trim();
+
+    if (studentName.length < 3) {
+      document.getElementById('errStudentName').textContent = 'Nama mahasiswa minimal 3 karakter.';
+      valid = false;
+    }
+
+    if (!/^[0-9]{6,15}$/.test(nim)) {
+      document.getElementById('errNim').textContent = 'NIM harus berupa 6–15 digit angka.';
+      valid = false;
+    }
+
+    if (lecturerName.length < 3) {
+      document.getElementById('errLecturerName').textContent = 'Nama dosen pembimbing wajib diisi.';
+      valid = false;
+    }
+
+    if (!chapter) {
+      document.getElementById('errChapter').textContent = 'Pilih bab atau topik bimbingan.';
+      valid = false;
+    }
+
+    if (!scheduledAt) {
+      document.getElementById('errScheduledAt').textContent = 'Tentukan tanggal dan jam usulan bimbingan.';
+      valid = false;
+    }
+
+    try {
+      const parsedUrl = new URL(draftUrl);
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        throw new Error('Invalid protocol');
+      }
+    } catch {
+      document.getElementById('errDraftUrl').textContent = 'Masukkan URL tautan draf yang valid (diawali http:// atau https://).';
+      valid = false;
+    }
+
+    if (!valid) return null;
+
+    // Konversi datetime-local ke format ISO 8601
+    const isoScheduledAt = new Date(scheduledAt).toISOString();
+
+    return {
+      student_name: studentName,
+      nim,
+      lecturer_name: lecturerName,
+      chapter,
+      scheduled_at: isoScheduledAt,
+      draft_url: draftUrl
+    };
+  };
+
+  const renderStudentTable = () => {
+    const keyword = (searchInput ? searchInput.value : '').toLowerCase().trim();
+    const selectedStatus = statusFilter ? statusFilter.value : 'ALL';
+
+    const filtered = cachedAppointments.filter(item => {
+      const matchStatus = selectedStatus === 'ALL' || item.status === selectedStatus;
+      const matchKeyword =
+        !keyword ||
+        (item.student_name || '').toLowerCase().includes(keyword) ||
+        (item.nim || '').toLowerCase().includes(keyword) ||
+        (item.chapter || '').toLowerCase().includes(keyword) ||
+        (item.lecturer_name || '').toLowerCase().includes(keyword);
+      return matchStatus && matchKeyword;
+    });
+
+    if (filtered.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="8" class="empty-state">Belum ada pengajuan bimbingan yang sesuai filter.</td></tr>`;
+      return;
+    }
+
+    tableBody.innerHTML = filtered.map(item => `
+      <tr>
+        <td>#${escapeHTML(item.id)}</td>
+        <td>
+          <strong>${escapeHTML(item.student_name)}</strong><br/>
+          <small style="color: var(--text-muted);">NIM: ${escapeHTML(item.nim)}</small>
+        </td>
+        <td>${escapeHTML(item.lecturer_name)}</td>
+        <td>${escapeHTML(item.chapter)}</td>
+        <td>${formatDateTime(item.scheduled_at)}</td>
+        <td><a href="${escapeHTML(item.draft_url)}" target="_blank" rel="noopener noreferrer" class="draft-link">Buka Draf ↗</a></td>
+        <td>${renderStatusBadge(item.status)}</td>
+        <td>${item.feedback ? escapeHTML(item.feedback) : '<span style="color: var(--text-muted);">Belum ada catatan</span>'}</td>
+      </tr>
+    `).join('');
+  };
+
+  const loadAppointments = async () => {
+    try {
+      const res = await requestAPI('/appointments', { method: 'GET' });
+      cachedAppointments = Array.isArray(res.data) ? res.data : [];
+      renderStudentTable();
+    } catch (err) {
+      tableBody.innerHTML = `<tr><td colspan="8" class="empty-state">Gagal memuat data: ${escapeHTML(err.message)}</td></tr>`;
+      showToast(`Gagal memuat data: ${err.message}`, 'error');
+    }
+  };
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = validateForm();
+      if (!payload) {
+        showToast('Periksa kembali isian formulir yang masih merah.', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitAppointmentBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+
+      try {
+        await requestAPI('/appointments', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        showToast('Pengajuan jadwal bimbingan berhasil dikirim!', 'success');
+        form.reset();
+        clearErrors();
+        await loadAppointments();
+      } catch (err) {
+        showToast(`Gagal mengirim pengajuan: ${err.message}`, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Pengajuan Bimbingan';
+      }
+    });
+
+    form.addEventListener('reset', () => {
+      clearErrors();
+    });
+  }
+
+  if (searchInput) searchInput.addEventListener('input', renderStudentTable);
+  if (statusFilter) statusFilter.addEventListener('change', renderStudentTable);
+  if (refreshBtn) refreshBtn.addEventListener('click', () => {
+    loadAppointments();
+    showToast('Daftar pengajuan diperbarui', 'info');
+  });
+
+  await loadAppointments();
+}
+
 /* ================= ROUTER HALAMAN ================= */
 function routePageInit() {
   const page = document.body.dataset.page;
   if (page === 'dashboard') {
     initDashboardPage();
+  } else if (page === 'mahasiswa') {
+    initMahasiswaPage();
   }
-  // Halaman mahasiswa & dosen akan ditambahkan pada Tahap 2 & 3
 }
 
 document.addEventListener('DOMContentLoaded', () => {

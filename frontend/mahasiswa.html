@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halaman Mahasiswa | Sistem Penjadwalan Bimbingan TA</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="mahasiswa">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-title">🎓 SIM-BTA Cloud</div>
+      <div class="brand-subtitle">Penjadwalan Bimbingan Tugas Akhir</div>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a href="index.html" class="nav-link">📊 Dashboard Ringkasan</a>
+      </li>
+      <li class="nav-item">
+        <a href="mahasiswa.html" class="nav-link active">👨‍🎓 Halaman Mahasiswa</a>
+      </li>
+      <li class="nav-item">
+        <a href="dosen.html" class="nav-link">👨‍🏫 Halaman Dosen</a>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div>Topik 7 • Cloud Computing</div>
+      <div>Arsitektur: Nginx + Flask + SQLite</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Buka Menu">☰</button>
+        <h1 class="page-title">Portal Mahasiswa — Pengajuan Bimbingan</h1>
+      </div>
+      <div class="cloud-telemetry">
+        <span class="telemetry-pill" id="healthStatus">Health: Checking...</span>
+        <span class="telemetry-pill" id="containerBadge">Container ID: -</span>
+        <button class="mode-switch-btn" id="modeSwitchBtn">Mode: Mock Data</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- FORMULIR PENGAJUAN BIMBINGAN -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Formulir Pengajuan Jadwal Bimbingan Baru</h2>
+        </div>
+        <div class="card-body">
+          <form id="appointmentForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="studentName">Nama Lengkap Mahasiswa <span class="required">*</span></label>
+                <input type="text" id="studentName" placeholder="Contoh: Dzaky Ahmad" required />
+                <span class="error-text" id="errStudentName"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="nim">NIM <span class="required">*</span></label>
+                <input type="text" id="nim" placeholder="Contoh: 1101223091" required />
+                <span class="error-text" id="errNim"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="lecturerName">Dosen Pembimbing <span class="required">*</span></label>
+                <input type="text" id="lecturerName" placeholder="Contoh: Dr. Eng. Favian Dewanta, S.T., M.Eng." required />
+                <span class="error-text" id="errLecturerName"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="chapter">Bab / Topik Konsultasi <span class="required">*</span></label>
+                <select id="chapter" required>
+                  <option value="">-- Pilih Bab Tugas Akhir --</option>
+                  <option value="Proposal Tugas Akhir">Proposal Tugas Akhir</option>
+                  <option value="Bab 1 - Pendahuluan">Bab 1 - Pendahuluan</option>
+                  <option value="Bab 2 - Tinjauan Pustaka">Bab 2 - Tinjauan Pustaka</option>
+                  <option value="Bab 3 - Metodologi & Perancangan">Bab 3 - Metodologi & Perancangan</option>
+                  <option value="Bab 4 - Implementasi & Pengujian">Bab 4 - Implementasi & Pengujian</option>
+                  <option value="Bab 5 - Kesimpulan & Saran">Bab 5 - Kesimpulan & Saran</option>
+                  <option value="Draf Lengkap / Persiapan Sidang">Draf Lengkap / Persiapan Sidang</option>
+                </select>
+                <span class="error-text" id="errChapter"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="scheduledAt">Tanggal & Jam Usulan Bimbingan <span class="required">*</span></label>
+                <input type="datetime-local" id="scheduledAt" required />
+                <span class="error-text" id="errScheduledAt"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="draftUrl">Tautan Dokumen Draf TA (Google Docs / Drive) <span class="required">*</span></label>
+                <input type="url" id="draftUrl" placeholder="https://docs.google.com/document/d/..." required />
+                <span class="error-text" id="errDraftUrl"></span>
+              </div>
+            </div>
+
+            <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="submit" class="btn btn-primary" id="submitAppointmentBtn">
+                Kirim Pengajuan Bimbingan
+              </button>
+              <button type="reset" class="btn btn-outline" id="resetFormBtn">
+                Reset Formulir
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- DAFTAR PENGAJUAN BIMBINGAN MAHASISWA -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Daftar & Status Pengajuan Bimbingan</h2>
+          <div class="filter-bar">
+            <input type="text" id="studentSearchInput" placeholder="Cari nama, NIM, atau bab..." />
+            <select id="studentStatusFilter">
+              <option value="ALL">Semua Status</option>
+              <option value="Pending">Pending (Menunggu)</option>
+              <option value="Approved">Approved (Disetujui)</option>
+              <option value="Revision">Revision (Perlu Revisi)</option>
+            </select>
+            <button class="btn btn-outline btn-sm" id="refreshStudentBtn">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Mahasiswa</th>
+                <th>Dosen Pembimbing</th>
+                <th>Bab / Topik</th>
+                <th>Jadwal Bimbingan</th>
+                <th>Draf</th>
+                <th>Status</th>
+                <th>Catatan Revisi / Feedback Dosen</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody">
+              <tr>
+                <td colspan="8" class="empty-state">Memuat daftar pengajuan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="script.js"></script>
+</body>
+</html>
