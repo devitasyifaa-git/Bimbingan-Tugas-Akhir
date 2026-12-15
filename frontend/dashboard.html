@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Sistem Penjadwalan Bimbingan TA — Telkom University</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="dashboard">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div style="display: flex; align-items: center; gap: 0.7rem;">
+        <svg width="38" height="42" viewBox="0 0 120 132" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Telkom University">
+          <path d="M36 8C45 8 54 11 60 16V33C54 29 45 27 36 27V8Z" fill="#C82328"/>
+          <path d="M84 8C75 8 66 11 60 16V33C66 29 75 27 84 27V8Z" fill="#9E1B20"/>
+          <path d="M36 39H50V66C50 72 54 76 60 76V90C46 90 36 80 36 66V39Z" fill="#6D6E71"/>
+          <path d="M84 39H70V66C70 72 66 76 60 76V90C74 90 84 80 84 66V39Z" fill="#6D6E71"/>
+          <path d="M50 72C53 75 56 76 60 76C64 76 67 75 70 72V87C67 89 63.5 90 60 90C56.5 90 53 89 50 87V72Z" fill="#4D4D4F"/>
+          <text x="60" y="110" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="22" fill="#111827">Telkom</text>
+          <text x="60" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="14.5" fill="#111827">University</text>
+        </svg>
+        <div>
+          <div class="brand-title">SIM-BTA Tel-U</div>
+          <div class="brand-subtitle">LMS Bimbingan Tugas Akhir</div>
+        </div>
+      </div>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a href="dashboard.html" class="nav-link active">📊 Dashboard Ringkasan</a>
+      </li>
+      <li class="nav-item">
+        <a href="mahasiswa.html" class="nav-link">👨‍🎓 Halaman Mahasiswa</a>
+      </li>
+      <li class="nav-item">
+        <a href="dosen.html" class="nav-link">👨‍🏫 Halaman Dosen</a>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div id="activeUserLabel" style="font-weight: 700; margin-bottom: 0.5rem;">Akun: -</div>
+      <button type="button" id="logoutBtn" class="btn btn-danger btn-sm" style="width: 100%; margin-bottom: 0.75rem;">🚪 Keluar (Logout)</button>
+      <div>Topik 7 • Cloud Computing</div>
+      <div>Arsitektur: Nginx + Flask + SQLite</div>
+    </div>
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Buka Menu">☰</button>
+        <h1 class="page-title">Dashboard Bimbingan Tugas Akhir</h1>
+      </div>
+      <div class="cloud-telemetry">
+        <span class="telemetry-pill" id="healthStatus">Health: Checking...</span>
+        <span class="telemetry-pill" id="containerBadge">Container ID: -</span>
+        <button class="mode-switch-btn" id="modeSwitchBtn">Mode: API Live (Nginx)</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Pengajuan</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-label">Menunggu (Pending)</div>
+          <div class="stat-value" id="statPending">0</div>
+        </div>
+        <div class="stat-card approved">
+          <div class="stat-label">Disetujui (Approved)</div>
+          <div class="stat-value" id="statApproved">0</div>
+        </div>
+        <div class="stat-card revision">
+          <div class="stat-label">Perlu Revisi (Revision)</div>
+          <div class="stat-value" id="statRevision">0</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Akses Cepat Peran Pengguna</h2>
+        </div>
+        <div class="card-body" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+          <a href="mahasiswa.html" class="btn btn-primary">+ Ajukan Jadwal Bimbingan (Mahasiswa)</a>
+          <a href="dosen.html" class="btn btn-outline">✓ Tinjau & Beri Feedback (Dosen)</a>
+          <button class="btn btn-outline" id="refreshDashboardBtn">↻ Muat Ulang Data</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Daftar Pengajuan Bimbingan Terbaru</h2>
+          <div class="filter-bar">
+            <select id="dashboardStatusFilter">
+              <option value="ALL">Semua Status</option>
+              <option value="Pending">Pending (Menunggu)</option>
+              <option value="Approved">Approved (Disetujui)</option>
+              <option value="Revision">Revision (Perlu Revisi)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Mahasiswa</th>
+                <th>Dosen Pembimbing</th>
+                <th>Bab / Topik</th>
+                <th>Jadwal Usulan</th>
+                <th>Draf</th>
+                <th>Status</th>
+                <th>Catatan Dosen</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardTableBody">
+              <tr>
+                <td colspan="8" class="empty-state">Memuat data bimbingan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="script.js"></script>
+</body>
+</html>
